@@ -5,7 +5,7 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  base: mode === "production" ? "/chat-sparkle-145/" : "/",
+  base: mode === "production" ? "/AIVA-ai-chatbot/" : "/",
   server: {
     host: "::",
     port: 8080,
