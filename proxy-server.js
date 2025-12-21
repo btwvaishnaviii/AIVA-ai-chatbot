@@ -23,7 +23,7 @@ app.post("/ai-chat", async (req, res) => {
   try {
     const { messages } = req.body;
     // Hardcoded Hugging Face API key (same as frontend)
-    const HUGGINGFACE_API_KEY = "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";
+    const HUGGINGFACE_API_KEY = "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";
 
     console.log("Starting AI chat with", messages.length, "messages");
 
