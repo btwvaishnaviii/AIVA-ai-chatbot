@@ -1,7 +1,7 @@
 type Message = { role: "user" | "assistant" | "system"; content: string };
 
 // Hardcoded Hugging Face API key
-const HUGGINGFACE_API_KEY = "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";
+const HUGGINGFACE_API_KEY = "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";
 const isDevelopment = import.meta.env.DEV;
 
 // Use local proxy server in development, or Hugging Face API directly in production
