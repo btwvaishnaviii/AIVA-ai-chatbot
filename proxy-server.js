@@ -22,14 +22,8 @@ app.options("/ai-chat", (req, res) => {
 app.post("/ai-chat", async (req, res) => {
   try {
     const { messages } = req.body;
-    const HUGGINGFACE_API_KEY = process.env.HUGGINGFACE_API_KEY;
-
-    if (!HUGGINGFACE_API_KEY) {
-      return res.status(500).json({
-        error:
-          "HUGGINGFACE_API_KEY is not configured. Please add it to your .env file.\n\nGet your FREE API key from: https://huggingface.co/settings/tokens",
-      });
-    }
+    // Hardcoded Hugging Face API key (same as frontend)
+    const HUGGINGFACE_API_KEY = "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";
 
     console.log("Starting AI chat with", messages.length, "messages");
 
