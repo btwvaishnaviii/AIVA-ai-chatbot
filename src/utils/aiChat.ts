@@ -1,6 +1,18 @@
 type Message = { role: "user" | "assistant"; content: string };
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const isDevelopment = import.meta.env.DEV;
+
+// Use local proxy server in development, or Supabase URL if provided
+const CHAT_URL = isDevelopment
+  ? "http://localhost:3001/ai-chat"
+  : SUPABASE_URL
+  ? `${SUPABASE_URL}/functions/v1/ai-chat`
+  : "";
+
+if (!CHAT_URL && !isDevelopment) {
+  console.error("VITE_SUPABASE_URL environment variable is not set");
+}
 
 export async function streamChat({
   messages,
@@ -13,6 +25,13 @@ export async function streamChat({
   onDone: () => void;
   onError: (error: string) => void;
 }) {
+  if (!CHAT_URL) {
+    onError(
+      "Supabase URL is not configured. Please check your .env file and ensure VITE_SUPABASE_URL is set."
+    );
+    return;
+  }
+
   try {
     const resp = await fetch(CHAT_URL, {
       method: "POST",
@@ -39,7 +58,7 @@ export async function streamChat({
     while (!streamDone) {
       const { done, value } = await reader.read();
       if (done) break;
-      
+
       textBuffer += decoder.decode(value, { stream: true });
 
       let newlineIndex: number;
@@ -59,7 +78,9 @@ export async function streamChat({
 
         try {
           const parsed = JSON.parse(jsonStr);
-          const content = parsed.choices?.[0]?.delta?.content as string | undefined;
+          const content = parsed.choices?.[0]?.delta?.content as
+            | string
+            | undefined;
           if (content) onDelta(content);
         } catch {
           textBuffer = line + "\n" + textBuffer;
@@ -78,15 +99,34 @@ export async function streamChat({
         if (jsonStr === "[DONE]") continue;
         try {
           const parsed = JSON.parse(jsonStr);
-          const content = parsed.choices?.[0]?.delta?.content as string | undefined;
+          const content = parsed.choices?.[0]?.delta?.content as
+            | string
+            | undefined;
           if (content) onDelta(content);
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       }
     }
 
     onDone();
   } catch (error) {
     console.error("Stream error:", error);
-    onError(error instanceof Error ? error.message : "Unknown error occurred");
+
+    let errorMessage = "Unknown error occurred";
+    if (error instanceof TypeError && error.message === "Failed to fetch") {
+      // Network/DNS error - most likely the Supabase URL is incorrect or unreachable
+      errorMessage = `Cannot connect to Supabase at "${SUPABASE_URL}". 
+
+Possible solutions:
+1. Verify your Supabase project URL is correct in your .env file
+2. Check if the Supabase project exists in your Supabase dashboard
+3. For local development, run 'supabase start' and use: VITE_SUPABASE_URL=http://localhost:54321
+4. Check your internet connection`;
+    } else if (error instanceof Error) {
+      errorMessage = error.message;
+    }
+
+    onError(errorMessage);
   }
 }
